@@ -1,7 +1,9 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+*.py[cod]
 *.py[codz]
 *$py.class
+*.pyc
 
 # C extensions
 *.so
@@ -159,9 +161,6 @@ ENV/
 env.bak/
 venv.bak/
 
-# Conda environments
-conda-meta/
-
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -221,3 +220,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Результаты работы программы (отчеты)
+reports/
+*.xlsx
+*.docx
+
+# База данных SQLite (если делаешь уровень Well-done)
+*.db
+*.sqlite
+*.sqlite3
+
+
+
+# Файлы Qt Designer и сгенерированный код (опционально)
+# Раскомментируйте строки ниже, если генерируете .py из .ui автоматически при сборке
+# ui_*.py
+# *_rc.py
+*.ui~
+*.autosave
