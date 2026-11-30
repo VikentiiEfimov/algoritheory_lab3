@@ -1,6 +1,7 @@
 import random
 from dataclasses import dataclass
 from exceptions import EmptyFieldError, InvalidTimeError, EmptyRecipeListError
+from database import DatabaseManager
 
 
 @dataclass
@@ -12,26 +13,21 @@ class Recipe:
 
 
 class RecipeManager:
-    def __init__(self):
-        self._recipes: list[Recipe] = []
-        self._generation_stats: dict[str, int] = {
-            "Завтрак": 0,
-            "Обед": 0,
-            "Ужин": 0,
-            "Десерт": 0
-        }
-        self._load_initial_data()
+    def __init__(self, db_path: str = "recipes.db"):
+        self.db = DatabaseManager(db_path)
+        if not self.get_all_recipes():
+            self._load_initial_data()
 
     def _load_initial_data(self):
-        """Загружаем несколько стартовых рецептов, чтобы таблица не была пустой."""
         initial = [
-            Recipe("Омлет с сыром", "Завтрак", 10, "Яйца, молоко, сыр, соль"),
-            Recipe("Овсянка с бананом", "Завтрак", 15, "Овсяные хлопья, молоко, банан, мёд"),
-            Recipe("Борщ классический", "Обед", 90, "Свёкла, капуста, картофель, мясо, морковь"),
-            Recipe("Паста Карбонара", "Ужин", 25, "Спагетти, бекон, сливки, пармезан, желток"),
-            Recipe("Шарлотка", "Десерт", 45, "Яблоки, мука, сахар, яйца")
+            ("Омлет с сыром", "Завтрак", 10, "Яйца, молоко, сыр, соль"),
+            ("Овсянка с бананом", "Завтрак", 15, "Овсяные хлопья, молоко, банан, мёд"),
+            ("Борщ классический", "Обед", 90, "Свёкла, капуста, картофель, мясо, морковь"),
+            ("Паста Карбонара", "Ужин", 25, "Спагетти, бекон, сливки, пармезан, желток"),
+            ("Шарлотка", "Десерт", 45, "Яблоки, мука, сахар, яйца")
         ]
-        self._recipes.extend(initial)
+        for item in initial:
+            self.db.add_recipe(*item)
 
     def add_recipe(self, title: str, category: str, cook_time_str: str, ingredients: str) -> Recipe:
         title = title.strip()
@@ -48,25 +44,27 @@ class RecipeManager:
         if not cook_time_str.isdigit() or int(cook_time_str) <= 0:
             raise InvalidTimeError()
 
-        new_recipe = Recipe(title, category, int(cook_time_str), ingredients)
-        self._recipes.append(new_recipe)
-        return new_recipe
+        cook_time = int(cook_time_str)
+        self.db.add_recipe(title, category, cook_time, ingredients)
+        return Recipe(title, category, cook_time, ingredients)
 
     def get_random_recipe(self, category: str = "Все") -> Recipe:
+        all_recipes = self.get_all_recipes()
         if category == "Все":
-            pool = self._recipes
+            pool = all_recipes
         else:
-            pool = [r for r in self._recipes if r.category == category]
+            pool = [r for r in all_recipes if r.category == category]
 
         if not pool:
             raise EmptyRecipeListError(category)
 
         chosen = random.choice(pool)
-        self._generation_stats[chosen.category] = self._generation_stats.get(chosen.category, 0) + 1
+        self.db.increment_stat(chosen.category)
         return chosen
 
     def get_all_recipes(self) -> list[Recipe]:
-        return self._recipes
+        rows = self.db.get_all_recipes_raw()
+        return [Recipe(*row) for row in rows]
 
     def get_stats(self) -> dict[str, int]:
-        return self._generation_stats
+        return self.db.get_stats()

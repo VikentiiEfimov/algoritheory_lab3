@@ -12,16 +12,11 @@
    ```
 
 2. Создайте и активируйте виртуальное окружение:
-   * **Windows:**
-     ```bash
-     python -m venv venv
-     venv\Scripts\activate
-     ```
-   * **Linux / macOS:**
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
+   ```bash
+   python -m venv .venv
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\.venv\Scripts\Activate.ps1
+   ```
 
 3. Установите необходимые зависимости:
    ```bash
