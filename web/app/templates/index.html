@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Генератор случайных рецептов</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 15px; background: #f9f9f9; }
+        .grid { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        input, select, button { width: 100%; padding: 8px; margin: 5px 0 10px; box-sizing: border-box; }
+        button { background: #4CAF50; color: white; border: none; font-weight: bold; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #45a049; }
+        .result { background: #e8f5e9; padding: 12px; border-left: 4px solid #4CAF50; margin-top: 10px; }
+        .error { background: #ffebee; color: #c62828; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <h1>🍳 Генератор случайных рецептов</h1>
+
+    {% if error %}
+        <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <div class="grid">
+        <div>
+            <div class="card">
+                <h3>База рецептов</h3>
+                <table>
+                    <tr><th>Название</th><th>Категория</th><th>Время (мин)</th><th>Ингредиенты</th></tr>
+                    {% for r in recipes %}
+                    <tr>
+                        <td>{{ r.title }}</td>
+                        <td>{{ r.category }}</td>
+                        <td>{{ r.cook_time }}</td>
+                        <td>{{ r.ingredients }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Статистика генераций</h3>
+                <canvas id="statsChart" height="120"></canvas>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <h3>🎲 Что приготовить?</h3>
+                <form action="/generate" method="post">
+                    <label>Категория:</label>
+                    <select name="category">
+                        <option value="Все">Все</option>
+                        <option value="Завтрак">Завтрак</option>
+                        <option value="Обед">Обед</option>
+                        <option value="Ужин">Ужин</option>
+                        <option value="Десерт">Десерт</option>
+                    </select>
+                    <button type="submit">Сгенерировать рецепт</button>
+                </form>
+
+                {% if generated %}
+                <div class="result">
+                    <strong>{{ generated.title }}</strong> ({{ generated.category }})<br>
+                    ⏱ Время: {{ generated.cook_time }} мин.<br>
+                    🛒 Ингредиенты: {{ generated.ingredients }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h3>➕ Добавить рецепт</h3>
+                <form action="/add" method="post">
+                    <input type="text" name="title" placeholder="Название блюда" required>
+                    <select name="category">
+                        <option value="Завтрак">Завтрак</option>
+                        <option value="Обед">Обед</option>
+                        <option value="Ужин">Ужин</option>
+                        <option value="Десерт">Десерт</option>
+                    </select>
+                    <input type="number" name="cook_time" placeholder="Время готовки (мин)" min="1" required>
+                    <input type="text" name="ingredients" placeholder="Ингредиенты через запятую" required>
+                    <button type="submit" style="background: #2196F3;">Добавить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        <canvas id="statsChart" height="120" data-stats='{{ stats | tojson }}'></canvas>
+        new Chart(document.getElementById('statsChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(statsData),
+                datasets: [{
+                    label: 'Сгенерировано блюд',
+                    data: Object.values(statsData),
+                    backgroundColor: ['#ff9999', '#66b3ff', '#99ff99', '#ffcc99']
+                }]
+            },
+            options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    </script>
+</body>
+</html>
